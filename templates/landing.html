@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}VULNIX — Know Your Vulnerabilities Before Attackers Do{% endblock %}
+{% block breadcrumb %}Target Scanner{% endblock %}
+
+{% block content %}
+<section class="hero-surface">
+    <div>
+        <span class="eyebrow">Passive-First Security Assessment</span>
+        <h1>Know Your Vulnerabilities Before Attackers Do.</h1>
+        <p class="hero-lead">
+            Assess the public security configuration of websites you own or have permission to test.
+            VULNIX inspects TLS certificates, HTTP hardening headers, cookie attributes, banner disclosures,
+            and response posture with verifiable evidence and transparent scoring.
+        </p>
+
+        <div class="hero-stats-strip">
+            <div class="hero-stat">
+                <strong>14+ Checks</strong>
+                <span>TLS, Headers &amp; Cookies</span>
+            </div>
+            <div class="hero-stat">
+                <strong>0–100 Score</strong>
+                <span>Deterministic Risk Weights</span>
+            </div>
+            <div class="hero-stat">
+                <strong>SSRF Hardened</strong>
+                <span>DNS &amp; Redirect Guards</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="scan-panel">
+        <div class="scan-panel-header">
+            <h2>Launch Security Assessment</h2>
+            <span class="status-pill-live">Safe Passive</span>
+        </div>
+
+        <form id="scan-form" novalidate>
+            <div class="form-group">
+                <label class="form-label" for="target-url">Target Website URL</label>
+                <div class="input-with-icon">
+                    <span class="input-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                        </svg>
+                    </span>
+                    <input
+                        type="url"
+                        id="target-url"
+                        name="url"
+                        class="input-control"
+                        placeholder="https://example.com"
+                        autocomplete="off"
+                        spellcheck="false"
+                        required
+                    >
+                </div>
+                <div class="input-hint">
+                    Public <code>http://</code> and <code>https://</code> targets only. Private, loopback, and metadata IPs are blocked.
+                </div>
+            </div>
+
+            <label class="checkbox-row">
+                <input type="checkbox" id="port-check" name="check_ports">
+                <span>Include limited predefined web port check (ports 80, 443, 8080, 8443)</span>
+            </label>
+
+            <label class="checkbox-row">
+                <input type="checkbox" id="auth-confirm" name="authorized" required>
+                <span>I confirm that I own this website or have explicit authorization to test its security configuration.</span>
+            </label>
+
+            <button type="submit" id="scan-submit-btn" class="btn btn-primary btn-block">
+                <span id="scan-btn-spinner" class="spinner" hidden aria-hidden="true"></span>
+                <span id="scan-btn-text">Run Assessment</span>
+            </button>
+
+            <div id="scan-error" class="alert alert-error" role="alert" hidden></div>
+            <div id="scan-status" class="alert alert-info" role="status" hidden></div>
+        </form>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-header">
+        <div>
+            <h2>Assessment Capabilities</h2>
+            <p class="section-subtitle">Real passive inspection backed by direct response evidence — never simulated results.</p>
+        </div>
+    </div>
+
+    <div class="grid-3">
+        <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+            </div>
+            <h3>HTTPS &amp; TLS Certificate Audit</h3>
+            <p>Verifies trust chains, SAN hostname matching, negotiated TLS protocol versions, and certificate expiration windows.</p>
+        </article>
+
+        <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+            </div>
+            <h3>Security Header Evaluation</h3>
+            <p>Audits CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, and Permissions-Policy accurately.</p>
+        </article>
+
+        <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+            </div>
+            <h3>Cookies, CORS &amp; Exposure</h3>
+            <p>Inspects Set-Cookie flags, Server banners, wildcard CORS rules, mixed active content, and public robots.txt entries.</p>
+        </article>
+
+        <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+            </div>
+            <h3>Transparent 0–100 Scoring</h3>
+            <p>Computes reproducible scores using documented severity weights and provides an item-by-item deduction breakdown.</p>
+        </article>
+
+        <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                </svg>
+            </div>
+            <h3>SSRF &amp; Redirect Protection</h3>
+            <p>Validates DNS resolutions and every redirect hop against private, loopback, link-local, and cloud metadata networks.</p>
+        </article>
+
+        <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+            </div>
+            <h3>Executive PDF Export</h3>
+            <p>Persists assessment history in SQLite and generates clean, print-ready ReportLab PDF security reports.</p>
+        </article>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-header">
+        <div>
+            <h2>How It Works</h2>
+            <p class="section-subtitle">Four-stage passive assessment workflow designed for speed and safety.</p>
+        </div>
+    </div>
+
+    <div class="grid-4">
+        <div class="step-card">
+            <span class="step-num">01 // VALIDATE</span>
+            <h3>Target &amp; DNS Guard</h3>
+            <p>Confirms HTTP/HTTPS protocol compliance and ensures resolved IPs are strictly publicly routable.</p>
+        </div>
+        <div class="step-card">
+            <span class="step-num">02 // INSPECT</span>
+            <h3>Passive Collection</h3>
+            <p>Retrieves bounded headers, TLS certificate metadata, cookies, and robots.txt under strict timeouts.</p>
+        </div>
+        <div class="step-card">
+            <span class="step-num">03 // SCORE</span>
+            <h3>Evidence Analysis</h3>
+            <p>Classifies every check as PASS, FAIL, WARNING, INFORMATIONAL, or ERROR and calculates a 0–100 score.</p>
+        </div>
+        <div class="step-card">
+            <span class="step-num">04 // REMEDIATE</span>
+            <h3>Report &amp; Export</h3>
+            <p>Explore findings in the interactive vulnerability table or export a formatted PDF report.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="disclaimer-box">
+        <h3>Authorized &amp; Educational Use Disclaimer</h3>
+        <p>
+            VULNIX is built exclusively for educational demonstrations and authorized security configuration reviews.
+            It performs passive, non-destructive HTTP/TLS checks only and never executes exploit payloads, brute-force
+            attacks, crawling, or denial-of-service probes.
+        </p>
+    </div>
+</section>
+{% endblock %}

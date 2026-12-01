@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Scan Results #{{ scan.id }} ({{ scan.target_domain }}) — VULNIX{% endblock %}
+{% block breadcrumb %}Scan #{{ scan.id }} &middot; {{ scan.target_domain }}{% endblock %}
+
+{% block content %}
+{% set risk_slug = scan.risk_level|lower|replace(' ', '-') %}
+
+<div class="section-header">
+    <div>
+        <h1 class="page-title">Assessment Results: <span class="mono" style="color:var(--accent-cyan);">{{ scan.target_domain }}</span></h1>
+        <p class="section-subtitle">Scan #{{ scan.id }} &middot; <span class="mono">{{ scan.target_url }}</span></p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="{{ url_for('main.report_page', scan_id=scan.id) }}" class="btn btn-secondary">Printable Report</a>
+        <a href="{{ url_for('main.download_pdf', scan_id=scan.id) }}" class="btn btn-primary">Download PDF</a>
+    </div>
+</div>
+
+<section class="results-hero">
+    <div class="gauge-panel">
+        <div class="gauge-wrap" role="img" aria-label="Security Score {{ scan.score }} out of 100">
+            <svg class="gauge-svg" viewBox="0 0 176 176">
+                <circle class="gauge-track" cx="88" cy="88" r="72"></circle>
+                <circle class="gauge-progress risk-{{ risk_slug }}" cx="88" cy="88" r="72" data-score="{{ scan.score }}"></circle>
+            </svg>
+            <div class="gauge-center">
+                <span class="score-number">{{ scan.score }}</span>
+                <span class="score-outof">SCORE / 100</span>
+            </div>
+        </div>
+        <span class="badge badge-{{ risk_slug }}">{{ scan.risk_level }}</span>
+    </div>
+
+    <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <h2 style="margin:0;font-size:1.1rem;">Assessment Summary</h2>
+            <span class="badge {% if 'Failed' in scan.scan_status %}badge-warning{% else %}badge-pass{% endif %}">{{ scan.scan_status }}</span>
+        </div>
+
+        {% if scan.metadata.get('score_explanation') %}
+        <p style="margin:10px 0 0;color:var(--text-secondary);font-size:0.88rem;">
+            {{ scan.metadata.get('score_explanation') }}
+        </p>
+        {% endif %}
+
+        <div class="meta-grid">
+            <div class="meta-item">
+                <span>Target Domain</span>
+                <strong class="mono">{{ scan.target_domain }}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Scan Timestamp</span>
+                <strong class="mono">{{ scan.scan_timestamp }}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Duration</span>
+                <strong class="mono">{{ "%.2f"|format(scan.scan_duration) }} seconds</strong>
+            </div>
+            <div class="meta-item">
+                <span>Final Destination</span>
+                <strong class="mono">{{ scan.metadata.get('final_url', scan.target_url) }}</strong>
+            </div>
+            <div class="meta-item">
+                <span>TLS &amp; HTTP Status</span>
+                <strong class="mono">HTTP {{ scan.metadata.get('http_status_code', 'N/A') }} &middot; {{ scan.metadata.get('tls_version', 'Plain HTTP') }}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Public IP</span>
+                <strong class="mono">{{ scan.resolved_ip or 'N/A' }}</strong>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="grid-4">
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Passed Checks</span>
+        </div>
+        <div class="kpi-value accent-green">{{ scan.passed_count }}</div>
+        <div class="kpi-sub">{{ scan.info_count }} informational note(s)</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Failed Checks</span>
+        </div>
+        <div class="kpi-value {% if scan.failed_count > 0 %}accent-red{% endif %}">{{ scan.failed_count }}</div>
+        <div class="kpi-sub">{{ scan.warning_count }} warning(s) &middot; {{ scan.error_count }} error(s)</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Critical / High</span>
+        </div>
+        <div class="kpi-value">{{ scan.critical_count }} <span style="color:var(--text-muted);font-size:1.2rem;">/</span> {{ scan.high_count }}</div>
+        <div class="kpi-sub">Immediate priority items</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Medium / Low</span>
+        </div>
+        <div class="kpi-value">{{ scan.medium_count }} <span style="color:var(--text-muted);font-size:1.2rem;">/</span> {{ scan.low_count }}</div>
+        <div class="kpi-sub">Hardening opportunities</div>
+    </div>
+</div>
+
+{% if scan.metadata.get('detected_software') %}
+<section class="card section" style="margin-top: 20px;">
+    <h3 style="margin:0 0 6px;font-size:0.98rem;color:var(--accent-cyan);">Detected Public Software Versions (Unverified)</h3>
+    <p style="margin:0 0 12px;font-size:0.84rem;color:var(--text-secondary);">
+        Banner and metadata detection may be inaccurate due to proxies or customized headers. Version detected. Vulnerability status has not been verified.
+    </p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        {% for sw in scan.metadata.get('detected_software', []) %}
+        <span class="badge badge-informational">{{ sw.software }} {{ sw.version }} ({{ sw.source }})</span>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section class="section" style="margin-top: 24px;">
+    <div class="table-panel">
+        <div class="table-toolbar">
+            <div>
+                <h2 style="margin:0;font-size:1.08rem;">Vulnerability &amp; Security Check Table</h2>
+                <p class="section-subtitle">Click any row to inspect observed evidence, security risk, and remediation steps.</p>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <input type="search" id="finding-search" class="finding-search" placeholder="Search check, category, or evidence...">
+                <button type="button" id="toggle-expand-all" class="btn btn-secondary btn-sm">Expand All</button>
+            </div>
+        </div>
+
+        <div class="table-toolbar" style="padding-top:11px;padding-bottom:11px;">
+            <div class="filter-pills" role="group" aria-label="Filter Findings">
+                <button type="button" class="filter-pill active" data-filter="all" aria-pressed="true">All ({{ scan.findings|length }})</button>
+                <button type="button" class="filter-pill" data-filter="issues" aria-pressed="false">Failed &amp; Warnings ({{ scan.failed_count + scan.warning_count + scan.error_count }})</button>
+                <button type="button" class="filter-pill" data-filter="pass" aria-pressed="false">Passed ({{ scan.passed_count }})</button>
+                <button type="button" class="filter-pill" data-filter="info" aria-pressed="false">Informational ({{ scan.info_count }})</button>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Severity</th>
+                        <th>Security Check</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th>Evidence Summary</th>
+                        <th style="text-align:right;">Inspection</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for f in scan.findings %}
+                    {% set sev_slug = f.severity|lower %}
+                    {% set st_slug = f.status|lower %}
+                    {% set start_expanded = f.status in ['FAIL', 'WARNING', 'ERROR'] %}
+                    <tr
+                        class="vuln-row {% if start_expanded %}expanded{% endif %}"
+                        data-row-id="finding-{{ loop.index }}"
+                        data-status="{{ f.status }}"
+                        data-search="{{ (f.name ~ ' ' ~ f.category ~ ' ' ~ f.severity ~ ' ' ~ f.evidence ~ ' ' ~ f.recommendation)|lower }}"
+                    >
+                        <td>
+                            <span class="badge badge-{{ sev_slug }}">
+                                <span class="sev-dot {{ sev_slug }}"></span>
+                                {{ f.severity }}
+                            </span>
+                        </td>
+                        <td style="font-weight:600;color:var(--text-primary);">{{ f.name }}</td>
+                        <td><span class="finding-category">{{ f.category }}</span></td>
+                        <td><span class="badge badge-{{ st_slug }}">{{ f.status }}</span></td>
+                        <td class="evidence-preview" title="{{ f.evidence }}">{{ f.evidence }}</td>
+                        <td style="text-align:right;">
+                            <button
+                                type="button"
+                                class="expand-btn"
+                                aria-expanded="{{ 'true' if start_expanded else 'false' }}"
+                            >
+                                <span class="expand-label">{{ 'Hide' if start_expanded else 'Details' }}</span>
+                                <svg class="expand-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr
+                        class="vuln-detail-row"
+                        data-detail-for="finding-{{ loop.index }}"
+                        {% if not start_expanded %}hidden{% endif %}
+                    >
+                        <td colspan="6">
+                            <div class="finding-grid">
+                                <div class="finding-field">
+                                    <label>Description</label>
+                                    <p>{{ f.description }}</p>
+                                </div>
+                                <div class="finding-field">
+                                    <label>Observed Evidence</label>
+                                    <p class="evidence-box">{{ f.evidence }}</p>
+                                </div>
+                                <div class="finding-field">
+                                    <label>Security Risk</label>
+                                    <p>{{ f.risk }}</p>
+                                </div>
+                                <div class="finding-field">
+                                    <label>Remediation Recommendation</label>
+                                    <p>{{ f.recommendation }}</p>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div id="filter-empty-notice" class="empty-state" style="border:none;border-radius:0;" hidden>
+            <h3>No Matching Findings</h3>
+            <p style="margin-bottom:0;">No checks in this scan match the selected filter or search term.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/results.js') }}" defer></script>
+{% endblock %}

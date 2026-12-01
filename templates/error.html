@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Error {{ code }} — VULNIX{% endblock %}
+{% block breadcrumb %}Error {{ code }}{% endblock %}
+
+{% block content %}
+<div class="empty-state" style="max-width: 600px; margin: 44px auto;">
+    <span class="badge badge-critical" style="margin-bottom: 12px;">HTTP {{ code }}</span>
+    <h3>Unable to Complete Request</h3>
+    <p>{{ message }}</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <a href="{{ url_for('main.landing') }}" class="btn btn-primary">Return to Scanner</a>
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-secondary">Open Dashboard</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}Security Report #{{ scan.id }} — VULNIX{% endblock %}
+{% block breadcrumb %}Report #{{ scan.id }} &middot; {{ scan.target_domain }}{% endblock %}
+
+{% block content %}
+{% set risk_slug = scan.risk_level|lower|replace(' ', '-') %}
+
+<div class="report-toolbar no-print">
+    <div>
+        <h1 class="page-title">Security Assessment Report</h1>
+        <p class="section-subtitle">Executive &amp; technical report for <span class="mono">{{ scan.target_domain }}</span></p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="{{ url_for('main.scan_results', scan_id=scan.id) }}" class="btn btn-secondary">Interactive Results</a>
+        <button type="button" id="print-report-btn" class="btn btn-secondary">Print Report</button>
+        <a href="{{ url_for('main.download_pdf', scan_id=scan.id) }}" class="btn btn-primary">Download PDF Report</a>
+    </div>
+</div>
+
+<article class="report-sheet">
+    <header style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;">
+        <div>
+            <div style="font-size:0.76rem;letter-spacing:0.1em;color:var(--accent-green);font-weight:700;text-transform:uppercase;">
+                VULNIX // Web Security Assessment
+            </div>
+            <h2 style="margin:6px 0 4px;font-size:1.5rem;">{{ scan.target_domain }}</h2>
+            <div class="mono" style="font-size:0.84rem;color:var(--text-secondary);word-break:break-all;">{{ scan.target_url }}</div>
+        </div>
+        <div style="text-align:right;">
+            <div style="font-family:var(--font-mono);font-size:2.1rem;font-weight:800;line-height:1;">
+                {{ scan.score }}<span style="font-size:0.95rem;color:var(--text-muted);">/100</span>
+            </div>
+            <div style="margin-top:8px;">
+                <span class="badge badge-{{ risk_slug }}">{{ scan.risk_level }}</span>
+            </div>
+        </div>
+    </header>
+
+    <section class="report-section">
+        <h2>1. Scan Details</h2>
+        <div class="meta-grid">
+            <div class="meta-item">
+                <span>Report ID</span>
+                <strong class="mono">#{{ scan.id }}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Scan Date</span>
+                <strong class="mono">{{ scan.scan_timestamp }}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Duration</span>
+                <strong class="mono">{{ "%.2f"|format(scan.scan_duration) }} seconds</strong>
+            </div>
+            <div class="meta-item">
+                <span>Scan Status</span>
+                <strong>{{ scan.scan_status }}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Final URL</span>
+                <strong class="mono">{{ scan.metadata.get('final_url', scan.target_url) }}</strong>
+            </div>
+            <div class="meta-item">
+                <span>TLS / Certificate Expiry</span>
+                <strong class="mono">{{ scan.metadata.get('tls_version', 'N/A') }} {% if scan.metadata.get('cert_expires_at') %}({{ scan.metadata.get('cert_expires_at') }}){% endif %}</strong>
+            </div>
+        </div>
+        {% if scan.metadata.get('score_explanation') %}
+        <p style="margin:14px 0 0;color:var(--text-secondary);font-size:0.88rem;">
+            <strong>Score Explanation:</strong> {{ scan.metadata.get('score_explanation') }}
+        </p>
+        {% endif %}
+    </section>
+
+    <section class="report-section">
+        <h2>2. Vulnerability &amp; Check Summary</h2>
+        <div class="grid-4">
+            <div class="meta-item">
+                <span>Passed Checks</span>
+                <strong class="mono" style="color:var(--sev-pass);font-size:1.25rem;">{{ scan.passed_count }}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Failed Checks</span>
+                <strong class="mono" style="color:var(--sev-critical);font-size:1.25rem;">{{ scan.failed_count }}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Warnings / Errors</span>
+                <strong class="mono" style="color:var(--sev-medium);font-size:1.25rem;">{{ scan.warning_count }} / {{ scan.error_count }}</strong>
+            </div>
+            <div class="meta-item">
+                <span>Severity (C / H / M / L)</span>
+                <strong class="mono" style="font-size:1.1rem;">{{ scan.critical_count }} / {{ scan.high_count }} / {{ scan.medium_count }} / {{ scan.low_count }}</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="report-section">
+        <h2>3. Findings &amp; Remediation Recommendations</h2>
+        {% set actionable = scan.findings | selectattr('status', 'in', ['FAIL', 'WARNING', 'ERROR']) | list %}
+        {% if actionable %}
+            {% for f in actionable %}
+            {% set sev_slug = f.severity|lower %}
+            {% set st_slug = f.status|lower %}
+            <div class="finding-card status-{{ st_slug }}">
+                <div class="finding-head">
+                    <div class="finding-title-wrap">
+                        <h3 class="finding-title">{{ loop.index }}. {{ f.name }}</h3>
+                        <span class="finding-category">{{ f.category }}</span>
+                    </div>
+                    <div class="finding-badges">
+                        <span class="badge badge-{{ sev_slug }}">{{ f.severity }}</span>
+                        <span class="badge badge-{{ st_slug }}">{{ f.status }}</span>
+                    </div>
+                </div>
+                <div class="finding-grid">
+                    <div class="finding-field">
+                        <label>Description &amp; Risk</label>
+                        <p>{{ f.description }} {{ f.risk }}</p>
+                    </div>
+                    <div class="finding-field">
+                        <label>Evidence</label>
+                        <p class="evidence-box">{{ f.evidence }}</p>
+                    </div>
+                </div>
+                <div class="finding-field" style="margin-top:10px;">
+                    <label>Recommendation</label>
+                    <p>{{ f.recommendation }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+        <p style="color:var(--text-secondary);">No failed checks or warnings were detected in this assessment.</p>
+        {% endif %}
+    </section>
+
+    <section class="report-section">
+        <h2>4. Passed &amp; Informational Checks</h2>
+        {% set non_actionable = scan.findings | selectattr('status', 'in', ['PASS', 'INFORMATIONAL']) | list %}
+        <div class="table-panel">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Check</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Observed Evidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in non_actionable %}
+                        <tr>
+                            <td style="font-weight:600;color:var(--text-primary);">{{ f.name }}</td>
+                            <td>{{ f.category }}</td>
+                            <td><span class="badge badge-{{ f.status|lower }}">{{ f.status }}</span></td>
+                            <td class="mono" style="font-size:0.79rem;">{{ f.evidence }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="report-section">
+        <div class="disclaimer-box">
+            <h3>Assessment Disclaimer</h3>
+            <p>
+                This report summarizes passive HTTP, TLS certificate, cookie, header, and robots.txt checks conducted by VULNIX.
+                VULNIX does not execute active exploits or verify software versions against external CVE databases. Use only for authorized targets.
+            </p>
+        </div>
+    </section>
+</article>
+{% endblock %}

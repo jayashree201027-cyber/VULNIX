@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Scan History — VULNIX{% endblock %}
+{% block breadcrumb %}Scan History{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div>
+        <h1 class="page-title">Scan History</h1>
+        <p class="section-subtitle">Search, filter, and revisit previously completed passive assessments.</p>
+    </div>
+    <a href="{{ url_for('main.landing') }}" class="btn btn-primary">New Scan</a>
+</div>
+
+<form method="get" action="{{ url_for('main.scan_history') }}" class="history-filters">
+    <input
+        type="text"
+        name="q"
+        value="{{ search_query }}"
+        class="input-control"
+        placeholder="Filter by domain or URL (e.g., example.com)"
+        maxlength="120"
+    >
+    <select name="risk" class="select-control" aria-label="Filter by Risk Level">
+        <option value="">All Risk Levels</option>
+        {% for level in ['Excellent', 'Good', 'Needs Improvement', 'Poor', 'Critical'] %}
+        <option value="{{ level }}" {% if risk_filter == level %}selected{% endif %}>{{ level }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary">Apply Filter</button>
+    {% if search_query or risk_filter %}
+    <a href="{{ url_for('main.scan_history') }}" class="btn btn-ghost">Reset</a>
+    {% endif %}
+</form>
+
+{% if scans %}
+<div class="table-panel">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Target URL</th>
+                    <th>Date</th>
+                    <th>Score</th>
+                    <th>Risk Level</th>
+                    <th>Findings</th>
+                    <th>Duration</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in scans %}
+                {% set risk_slug = s.risk_level|lower|replace(' ', '-') %}
+                <tr>
+                    <td class="mono">#{{ s.id }}</td>
+                    <td class="url-cell" title="{{ s.target_url }}">{{ s.target_url }}</td>
+                    <td class="mono" style="font-size:0.79rem;">{{ s.scan_timestamp }}</td>
+                    <td class="mono" style="font-weight:700;color:var(--text-primary);">{{ s.score }}/100</td>
+                    <td><span class="badge badge-{{ risk_slug }}">{{ s.risk_level }}</span></td>
+                    <td class="mono">{{ s.total_findings }} ({{ s.failed_count }} fail, {{ s.warning_count }} warn)</td>
+                    <td class="mono">{{ "%.2f"|format(s.scan_duration) }}s</td>
+                    <td>
+                        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                            <a href="{{ url_for('main.scan_results', scan_id=s.id) }}" class="btn btn-secondary btn-sm">Results</a>
+                            <a href="{{ url_for('main.report_page', scan_id=s.id) }}" class="btn btn-primary btn-sm">View Report</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="empty-state">
+    <h3>No Matching Scan Records</h3>
+    <p>
+        {% if search_query or risk_filter %}
+        No stored scans match your current filter criteria.
+        {% else %}
+        You have not run any security scans yet.
+        {% endif %}
+    </p>
+    <a href="{{ url_for('main.landing') }}" class="btn btn-primary">Start a Security Scan</a>
+</div>
+{% endif %}
+{% endblock %}

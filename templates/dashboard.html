@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Security Dashboard — VULNIX{% endblock %}
+{% block breadcrumb %}Security Dashboard{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div>
+        <h1 class="page-title">Security Posture Overview</h1>
+        <p class="section-subtitle">Aggregated metrics, score trends, and severity distribution across stored assessments.</p>
+    </div>
+    <a href="{{ url_for('main.landing') }}" class="btn btn-primary">New Assessment</a>
+</div>
+
+<div class="grid-4">
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Total Scans</span>
+            <span class="kpi-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+            </span>
+        </div>
+        <div class="kpi-value accent-cyan">{{ stats.total_scans }}</div>
+        <div class="kpi-sub">Assessments saved in SQLite</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Average Score</span>
+            <span class="kpi-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+            </span>
+        </div>
+        <div class="kpi-value accent-green">{{ stats.average_score }}<span style="font-size:0.95rem;color:var(--text-muted)">/100</span></div>
+        <div class="kpi-sub">Weighted security posture</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Total Findings</span>
+            <span class="kpi-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+            </span>
+        </div>
+        <div class="kpi-value">{{ stats.total_findings }}</div>
+        <div class="kpi-sub">{{ stats.total_passed }} checks passed across scans</div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="kpi-top">
+            <span class="kpi-label">Critical Findings</span>
+            <span class="kpi-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="kpi-value {% if stats.critical_findings > 0 %}accent-red{% endif %}">{{ stats.critical_findings }}</div>
+        <div class="kpi-sub">{{ stats.high_findings }} High &middot; {{ stats.medium_findings }} Medium &middot; {{ stats.low_findings }} Low</div>
+    </div>
+</div>
+
+<div class="grid-2 section" style="margin-top: 20px;">
+    <div class="chart-card">
+        <div class="chart-head">
+            <h3>Security Score Trend</h3>
+            <span class="chart-meta">Last {{ stats.score_trend|length }} scan(s)</span>
+        </div>
+        {% if stats.score_trend %}
+        <div class="chart-wrap">
+            <canvas id="scoreTrendChart" aria-label="Security Score Trend Chart"></canvas>
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding: 40px 16px;">
+            <p style="margin:0;">Run your first scan to visualize score trends over time.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="chart-card">
+        <div class="chart-head">
+            <h3>Severity &amp; Pass Distribution</h3>
+            <span class="chart-meta">All recorded checks</span>
+        </div>
+        {% if stats.total_scans > 0 %}
+        <div class="chart-wrap">
+            <canvas id="severityChart" aria-label="Vulnerability Distribution Chart"></canvas>
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding: 40px 16px;">
+            <p style="margin:0;">Distribution chart will populate once a scan completes.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<section class="section" style="margin-top: 24px;">
+    <div class="table-panel">
+        <div class="table-toolbar">
+            <div>
+                <h2 style="margin:0;font-size:1.05rem;">Recent Assessments</h2>
+                <p class="section-subtitle">Latest security evaluations ordered by most recent.</p>
+            </div>
+            <a href="{{ url_for('main.scan_history') }}" class="btn btn-secondary btn-sm">View All History</a>
+        </div>
+
+        {% if stats.recent_scans %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Target URL</th>
+                        <th>Timestamp</th>
+                        <th>Score</th>
+                        <th>Risk Level</th>
+                        <th>Severity (C / H / M / L)</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in stats.recent_scans %}
+                    {% set risk_slug = s.risk_level|lower|replace(' ', '-') %}
+                    <tr>
+                        <td class="mono">#{{ s.id }}</td>
+                        <td class="url-cell" title="{{ s.target_url }}">{{ s.target_url }}</td>
+                        <td class="mono" style="font-size:0.79rem;">{{ s.scan_timestamp }}</td>
+                        <td class="mono" style="font-weight:700;color:var(--text-primary);">{{ s.score }}/100</td>
+                        <td><span class="badge badge-{{ risk_slug }}">{{ s.risk_level }}</span></td>
+                        <td class="mono">{{ s.critical_count }} / {{ s.high_count }} / {{ s.medium_count }} / {{ s.low_count }}</td>
+                        <td>
+                            <div style="display:flex;gap:7px;">
+                                <a href="{{ url_for('main.scan_results', scan_id=s.id) }}" class="btn btn-secondary btn-sm">Results</a>
+                                <a href="{{ url_for('main.report_page', scan_id=s.id) }}" class="btn btn-ghost btn-sm">Report</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state" style="border:none;border-radius:0;">
+            <h3>No Security Scans Yet</h3>
+            <p>Launch a passive assessment on an authorized website to populate your dashboard.</p>
+            <a href="{{ url_for('main.landing') }}" class="btn btn-primary">Launch First Scan</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script id="dashboard-data" type="application/json">{{ stats|tojson }}</script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+{% endblock %}

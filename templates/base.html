@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}VULNIX — Web Security &amp; Vulnerability Assessment Platform{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="app-shell">
+        <aside id="sidebar" class="sidebar" aria-label="Primary Sidebar Navigation">
+            <div class="sidebar-header">
+                <a href="{{ url_for('main.landing') }}" class="brand">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            <path d="M9 12l2 2 4-4"></path>
+                        </svg>
+                    </span>
+                    <span>
+                        <span class="brand-title">VULNIX</span>
+                        <span class="brand-sub">Security Platform</span>
+                    </span>
+                </a>
+                <span class="sidebar-version">v1.0</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Workspace</div>
+
+                <a href="{{ url_for('main.landing') }}" class="sidebar-link {% if active_page == 'landing' %}active{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="22" y1="12" x2="18" y2="12"></line>
+                        <line x1="6" y1="12" x2="2" y2="12"></line>
+                        <line x1="12" y1="6" x2="12" y2="2"></line>
+                        <line x1="12" y1="22" x2="12" y2="18"></line>
+                    </svg>
+                    <span>Target Scanner</span>
+                </a>
+
+                <a href="{{ url_for('main.dashboard') }}" class="sidebar-link {% if active_page == 'dashboard' %}active{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                    </svg>
+                    <span>Security Dashboard</span>
+                </a>
+
+                <a href="{{ url_for('main.scan_history') }}" class="sidebar-link {% if active_page == 'history' %}active{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span>Scan History</span>
+                </a>
+
+                {% if active_page in ['results', 'report'] and scan is defined %}
+                <div class="nav-section-label" style="margin-top: 22px;">Active Assessment</div>
+                <a href="{{ url_for('main.scan_results', scan_id=scan.id) }}" class="sidebar-link {% if active_page == 'results' %}active{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 11l3 3L22 4"></path>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                    </svg>
+                    <span>Scan #{{ scan.id }} Results</span>
+                </a>
+                <a href="{{ url_for('main.report_page', scan_id=scan.id) }}" class="sidebar-link {% if active_page == 'report' %}active{% endif %}">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                    </svg>
+                    <span>Assessment Report</span>
+                </a>
+                {% endif %}
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="engine-status-card">
+                    <div class="engine-status-row">
+                        <span>Scanner Engine</span>
+                        <span class="status-dot-live">Passive Mode</span>
+                    </div>
+                    <div class="engine-status-row">
+                        <span>SSRF &amp; DNS Guard</span>
+                        <span class="mono" style="color: var(--accent-cyan);">Active</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+        <div class="app-main">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="sidebar" aria-label="Toggle Sidebar">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                    <div class="breadcrumb">
+                        <span>VULNIX</span>
+                        <span class="breadcrumb-sep">/</span>
+                        <span class="breadcrumb-current">{% block breadcrumb %}Security Assessment{% endblock %}</span>
+                    </div>
+                </div>
+
+                <div class="topbar-right">
+                    <span class="scope-pill">Authorized Testing Only</span>
+                    {% if active_page != 'landing' %}
+                    <a href="{{ url_for('main.landing') }}" class="btn btn-primary btn-sm">New Scan</a>
+                    {% endif %}
+                </div>
+            </header>
+
+            <main class="main-content">
+                <div class="container fade-in">
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+
+            <footer class="footer">
+                <div class="footer-inner">
+                    <div><strong>VULNIX</strong> &mdash; Web Security &amp; Vulnerability Assessment Platform</div>
+                    <div>Educational &amp; Authorized Security Testing Only &middot; Passive-First Audit</div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
