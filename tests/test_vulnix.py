@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import json
 import os
 import socket
 import ssl
@@ -459,8 +460,24 @@ class TestDatabasePdfAndRoutes(unittest.TestCase):
                     self.assertEqual(resp.status_code, 200)
 
     def test_vercel_entrypoint_and_serverless_db_path(self):
-        api_index = importlib.import_module("api.index")
-        self.assertTrue(hasattr(api_index, "app"))
+        root_app_mod = importlib.import_module("app")
+        self.assertTrue(hasattr(root_app_mod, "app"))
+
+        vercel_cfg = json.loads((Path(__file__).resolve().parent.parent / "vercel.json").read_text(encoding="utf-8"))
+        self.assertNotIn("rewrites", vercel_cfg)
+        self.assertIn("app.py", vercel_cfg.get("functions", {}))
+
+        home_resp = self.client.get("/")
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertIn("Know Your Vulnerabilities Before Attackers Do.", home_resp.get_data(as_text=True))
+
+        unknown_page = self.client.get("/nonexistent-page")
+        self.assertEqual(unknown_page.status_code, 404)
+        self.assertEqual(unknown_page.mimetype, "text/html")
+
+        unknown_api = self.client.get("/api/nonexistent")
+        self.assertEqual(unknown_api.status_code, 404)
+        self.assertEqual(unknown_api.mimetype, "application/json")
 
         with patch.dict(os.environ, {"VERCEL": "1"}, clear=False):
             reloaded = importlib.reload(config)

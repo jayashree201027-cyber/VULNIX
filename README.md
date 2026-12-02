@@ -148,7 +148,7 @@ python -m unittest discover -s tests -v
 
 ## Deploying to Vercel
 
-VULNIX includes `vercel.json`, `api/index.py`, `.python-version`, and `.vercelignore` for Vercel Python serverless deployment:
+VULNIX uses Vercel's zero-config Flask entry point (`app.py`) together with `vercel.json`, `.python-version`, and `.vercelignore` for Vercel Python serverless deployment:
 
 1. **Required Environment Variable**: Set `VULNIX_SECRET_KEY` in Vercel Project Settings -> Environment Variables (a 64-character random hex string) so Flask session cookies and CSRF tokens remain valid across serverless instances.
 2. **Database Note (SQLite on Serverless)**: Because Vercel mounts the deployment bundle read-only, VULNIX automatically stores SQLite in `/tmp/vulnix.db` when running on Vercel (`VERCEL` / `VERCEL_ENV`). `/tmp` storage is ephemeral and isolated per serverless instance, so scan history may reset across cold starts. For persistent multi-instance storage in production, migrate `vulnix/database.py` to a managed database such as **PostgreSQL (Neon / Supabase / Vercel Postgres)** or **Turso (libSQL)**.
