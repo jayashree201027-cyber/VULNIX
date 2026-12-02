@@ -1,0 +1,10 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+instance/
+*.db
+*.db-wal
+*.db-shm
+.vercel/
+.env

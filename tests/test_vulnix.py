@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import os
 import socket
 import ssl
@@ -444,6 +445,33 @@ class TestDatabasePdfAndRoutes(unittest.TestCase):
                 json={"url": "https://example.com", "authorized": True},
             )
             self.assertEqual(blocked.status_code, 429)
+
+    def test_static_assets_and_proxy_headers(self):
+        for asset in [
+            "/static/css/styles.css",
+            "/static/js/app.js",
+            "/static/js/dashboard.js",
+            "/static/js/results.js",
+            "/static/vendor/chart.umd.min.js",
+        ]:
+            with self.subTest(asset=asset):
+                with self.client.get(asset) as resp:
+                    self.assertEqual(resp.status_code, 200)
+
+    def test_vercel_entrypoint_and_serverless_db_path(self):
+        api_index = importlib.import_module("api.index")
+        self.assertTrue(hasattr(api_index, "app"))
+
+        with patch.dict(os.environ, {"VERCEL": "1"}, clear=False):
+            reloaded = importlib.reload(config)
+            try:
+                expected_temp = Path(tempfile.gettempdir()) / "vulnix.db"
+                self.assertTrue(reloaded.IS_VERCEL)
+                self.assertTrue(reloaded.IS_SERVERLESS)
+                self.assertEqual(reloaded.DB_PATH, expected_temp)
+            finally:
+                os.environ.pop("VERCEL", None)
+                importlib.reload(config)
 
 
 if __name__ == "__main__":

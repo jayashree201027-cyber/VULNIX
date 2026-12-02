@@ -8,11 +8,14 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from flask import Flask, jsonify, render_template, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 import config
 from vulnix.database import init_db
 from vulnix.routes import bp
 from vulnix.security import apply_security_headers, get_or_create_csrf_token
+
+logger = logging.getLogger("vulnix")
 
 
 def _configure_logging() -> None:
@@ -33,18 +36,32 @@ def create_app(test_config: Optional[Dict[str, Any]] = None) -> Flask:
         static_folder=str(root_dir / "static"),
     )
 
+    cookie_secure_env = os.environ.get("VULNIX_COOKIE_SECURE")
+    if cookie_secure_env is not None:
+        cookie_secure = cookie_secure_env.lower() == "true"
+    else:
+        cookie_secure = config.IS_VERCEL
+
     app.config.update(
         SECRET_KEY=config.SECRET_KEY,
         DB_PATH=config.DB_PATH,
         MAX_CONTENT_LENGTH=32 * 1024,  # Reject oversized request bodies (32 KB)
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=os.environ.get("VULNIX_COOKIE_SECURE", "false").lower() == "true",
+        SESSION_COOKIE_SECURE=cookie_secure,
         TEMPLATES_AUTO_RELOAD=False,
     )
 
     if test_config:
         app.config.update(test_config)
+
+    if config.IS_SERVERLESS and not config.HAS_CONFIGURED_SECRET_KEY:
+        logger.warning(
+            "VULNIX_SECRET_KEY is not configured; sessions and CSRF tokens will not persist across serverless instances."
+        )
+
+    # Respect X-Forwarded-* headers behind Vercel's reverse proxy
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     init_db(db_path=app.config["DB_PATH"])
 

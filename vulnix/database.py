@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
-from config import DB_PATH
+from config import DB_PATH, IS_SERVERLESS
 
 logger = logging.getLogger("vulnix.database")
 
@@ -26,16 +26,20 @@ def _resolve_db_path(db_path: Optional[Path | str] = None) -> Path:
 def get_connection(db_path: Optional[Path | str] = None) -> Iterator[sqlite3.Connection]:
     """Open a SQLite connection with foreign keys and safe transaction handling."""
     path = _resolve_db_path(db_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
     conn: Optional[sqlite3.Connection] = None
     try:
+        path.parent.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(str(path), timeout=10.0)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON;")
-        conn.execute("PRAGMA journal_mode = WAL;")
+        if not IS_SERVERLESS:
+            try:
+                conn.execute("PRAGMA journal_mode = WAL;")
+            except sqlite3.OperationalError:
+                pass
         yield conn
         conn.commit()
-    except sqlite3.Error as exc:
+    except (sqlite3.Error, OSError) as exc:
         if conn is not None:
             conn.rollback()
         logger.exception("SQLite operation failed")

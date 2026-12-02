@@ -143,3 +143,16 @@ python -m unittest discover -s tests -v
 - **Passive Configuration Audit Only**: VULNIX checks transport security, certificates, headers, cookies, `robots.txt`, and basic HTTP response posture. It does **not** scan for SQL injection, XSS payloads, authentication bypasses, or CVE exploitability.
 - **Public Targets Only**: Internal networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), `localhost`, loopback (`127.0.0.1`, `::1`), and cloud metadata endpoints (`169.254.169.254`) are intentionally blocked to prevent SSRF abuse.
 - **Unverified Software Versions**: Any detected software version comes strictly from public headers or HTML `<meta name="generator">` tags and may be masked or altered by reverse proxies/CDNs. Vulnerability status is never guessed without verified advisory feeds.
+
+---
+
+## Deploying to Vercel
+
+VULNIX includes `vercel.json`, `api/index.py`, `.python-version`, and `.vercelignore` for Vercel Python serverless deployment:
+
+1. **Required Environment Variable**: Set `VULNIX_SECRET_KEY` in Vercel Project Settings -> Environment Variables (a 64-character random hex string) so Flask session cookies and CSRF tokens remain valid across serverless instances.
+2. **Database Note (SQLite on Serverless)**: Because Vercel mounts the deployment bundle read-only, VULNIX automatically stores SQLite in `/tmp/vulnix.db` when running on Vercel (`VERCEL` / `VERCEL_ENV`). `/tmp` storage is ephemeral and isolated per serverless instance, so scan history may reset across cold starts. For persistent multi-instance storage in production, migrate `vulnix/database.py` to a managed database such as **PostgreSQL (Neon / Supabase / Vercel Postgres)** or **Turso (libSQL)**.
+3. **Deploy**:
+   ```powershell
+   vercel --prod
+   ```
